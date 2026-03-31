@@ -1,0 +1,18 @@
+{
+    "name": "codemate-drive",
+    "version": "0.1.0",
+    "private": true,
+    "workspaces": [
+        "apps/*",
+        "packages/*"
+    ],
+    "scripts": {
+        "rebuild:native:node": "npm rebuild better-sqlite3",
+        "dev:server": "npm run rebuild:native:node && npm run dev -w @codemate/server",
+        "start:server": "npm run start -w @codemate/server",
+        "start:desktop": "npm run start -w @codemate/desktop",
+        "dev:mobile": "npm run dev -w @codemate/mobile",
+        "codemate": "node apps/cli/src/index.js",
+        "test": "npm run rebuild:native:node && node --test tests/*.test.js"
+    }
+}

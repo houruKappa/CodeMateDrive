@@ -1,0 +1,15 @@
+{
+    "name": "@codemate/cli",
+    "version": "0.1.0",
+    "private": true,
+    "type": "commonjs",
+    "bin": {
+        "codemate": "src/index.js"
+    },
+    "scripts": {
+        "codemate": "node src/index.js"
+    },
+    "dependencies": {
+        "commander": "^12.1.0"
+    }
+}
