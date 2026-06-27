@@ -78,7 +78,6 @@ npm run start:server
 - CLI commands run (`init`, `status`, `commit`, `list-repos`)
 - Desktop app opens and sync queue is visible
 - Mobile build outputs `apps/mobile/dist`
-- Mobile advanced flows validated against `docs/mobile-device-matrix.md`
 
 ## 7. Security Notes
 

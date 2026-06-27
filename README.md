@@ -5,9 +5,7 @@
 ## Структура
 
 - apps/server - Node.js сервис (REST auth + WebSocket signaling)
-- docs - архитектурные заметки
-- techQuest.md - исходное техническое задание
-- TODO.md - дорожная карта задач
+- docs - финальные инструкции по сборке, деплою и релизному чеклисту
 
 ## Быстрый старт
 
@@ -132,23 +130,8 @@
 
 ## Документация
 
-- `docs/architecture.md`
-- `docs/api-reference.md`
 - `docs/deployment-guide.md`
+- `docs/docker-deployment.md`
 - `docs/go-live-guide.md`
 - `docs/release-checklist.md`
-- `docs/production-readiness-plan.md`
-- `docs/tz-coverage-report.md`
-- `docs/release-notes-v0.1.0.md`
-- `docs/mobile-device-matrix.md`
-
-## Важно
-
-Сейчас это стартовая реализация для разработки. Для production и релиза используйте `docs/release-checklist.md` и `docs/go-live-guide.md` как финальные контрольные документы.
-
-Для production потребуются:
-
-- полноценная криптография и управление ключами
-- ротация refresh-токенов и отзыв сессий
-- строгая валидация входных данных
-- rate-limits, аудит и hardening
+- `docs/vps-end-to-end-deploy.md`
