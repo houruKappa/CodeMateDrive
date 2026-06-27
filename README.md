@@ -135,20 +135,20 @@
 - `docs/architecture.md`
 - `docs/api-reference.md`
 - `docs/deployment-guide.md`
+- `docs/go-live-guide.md`
 - `docs/release-checklist.md`
+- `docs/production-readiness-plan.md`
 - `docs/tz-coverage-report.md`
 - `docs/release-notes-v0.1.0.md`
 - `docs/mobile-device-matrix.md`
 
 ## Важно
 
-Сейчас это стартовая реализация для разработки. Для production потребуются:
+Сейчас это стартовая реализация для разработки. Для production и релиза используйте `docs/release-checklist.md` и `docs/go-live-guide.md` как финальные контрольные документы.
+
+Для production потребуются:
 
 - полноценная криптография и управление ключами
 - ротация refresh-токенов и отзыв сессий
 - строгая валидация входных данных
 - rate-limits, аудит и hardening
-"# TESTFOR" 
-"# testhost" 
-"# FUCKTHISSHIT" 
-"# FUCKTHISSHIT" 
