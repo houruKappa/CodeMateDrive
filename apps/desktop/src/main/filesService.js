@@ -2,7 +2,7 @@ const { createHash } = require("crypto");
 const {
     encryptBytesAesGcm,
     decryptBytesAesGcm
-} = require("../../../../packages/crypto/src");
+} = require("@codemate/crypto");
 
 function createFilesService(db, options = {}) {
     function ownerKey() {

@@ -1,18 +1,51 @@
 {
     "name": "@codemate/desktop",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "private": true,
+    "description": "CodeMate Drive desktop client",
+    "author": "CodeMate Team",
     "main": "src/main/index.js",
     "scripts": {
-        "start": "electron ."
+        "sync:renderer-vendor": "node scripts/sync-renderer-vendor.js",
+        "prestart": "npm run sync:renderer-vendor",
+        "start": "electron .",
+        "prepack:win": "npm run sync:renderer-vendor",
+        "pack:win": "electron-builder --win --dir",
+        "predist:win": "npm run sync:renderer-vendor",
+        "dist:win": "electron-builder --win nsis",
+        "predist:win:portable": "npm run sync:renderer-vendor",
+        "dist:win:portable": "electron-builder --win portable"
+    },
+    "build": {
+        "appId": "com.codemate.drive",
+        "productName": "CodeMate Drive",
+        "directories": {
+            "output": "dist"
+        },
+        "files": [
+            "src/**/*",
+            "scripts/**/*",
+            "package.json",
+            "node_modules/**/*"
+        ],
+        "win": {
+            "signAndEditExecutable": false,
+            "target": [
+                "nsis"
+            ]
+        }
     },
     "dependencies": {
-        "electron": "^35.1.4",
+        "@codemate/crypto": "0.1.0",
         "jszip": "^3.10.1",
         "mammoth": "^1.8.0",
         "pdfjs-dist": "^4.10.38",
         "react": "^18.3.1",
         "react-dom": "^18.3.1",
         "ws": "^8.18.1"
+    },
+    "devDependencies": {
+        "electron": "35.1.4",
+        "electron-builder": "^24.13.3"
     }
 }

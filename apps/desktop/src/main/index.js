@@ -131,10 +131,24 @@ async function ensureLocalServerReady(serverUrl) {
 
 app.whenReady().then(async () => {
     db = openDb();
-    const serverUrl = process.env.CODEMATE_SERVER_URL || (app.isPackaged ? DEFAULT_REMOTE_SERVER_URL : DEFAULT_LOCAL_SERVER_URL);
+    const explicitServerUrl = process.env.CODEMATE_SERVER_URL;
+    let serverUrl = explicitServerUrl || (app.isPackaged ? DEFAULT_REMOTE_SERVER_URL : DEFAULT_LOCAL_SERVER_URL);
+
+    // In dev mode, default to local server but gracefully fall back to remote
+    // when localhost backend isn't running.
+    if (!explicitServerUrl && !app.isPackaged) {
+        const localServerHealthy = await pingHealth(DEFAULT_LOCAL_SERVER_URL);
+        if (!localServerHealthy) {
+            serverUrl = DEFAULT_REMOTE_SERVER_URL;
+        }
+    }
 
     await ensureLocalServerReady(serverUrl);
-    authClient = new AuthClient({ serverUrl });
+    authClient = new AuthClient({
+        serverUrl,
+        fallbackServerUrl: DEFAULT_REMOTE_SERVER_URL,
+        preserveProvidedServerUrl: Boolean(explicitServerUrl) || app.isPackaged
+    });
     const filesService = createFilesService(db, {
         getOwnerKey: () => {
             const session = authClient?.getSession?.() || null;

@@ -8,7 +8,7 @@ const TABS = [
 ];
 
 const AUTH_STORAGE_KEY = "codemate-mobile-auth";
-const DEFAULT_SERVER_URL = "https://server.codematedrive.website";
+const DEFAULT_SERVER_URL = resolveDefaultServerUrl();
 
 export default function App() {
     const [tab, setTab] = React.useState("home");
@@ -1831,8 +1831,20 @@ function normalizeServerUrl(value) {
     }
 }
 
+function resolveDefaultServerUrl() {
+    if (typeof window !== "undefined" && window?.location?.protocol === "http:") {
+        return "http://server.codematedrive.website";
+    }
+    return "https://server.codematedrive.website";
+}
+
 async function generateBrowserKeyBundle(password) {
-    const pair = await crypto.subtle.generateKey(
+    const subtle = window.crypto?.subtle;
+    if (!subtle) {
+        throw new Error("Web Crypto API недоступен. Для регистрации откройте приложение по HTTPS (или localhost) в современном браузере.");
+    }
+
+    const pair = await subtle.generateKey(
         {
             name: "RSA-OAEP",
             modulusLength: 2048,
@@ -1843,8 +1855,8 @@ async function generateBrowserKeyBundle(password) {
         ["encrypt", "decrypt"]
     );
 
-    const publicSpki = await crypto.subtle.exportKey("spki", pair.publicKey);
-    const privatePkcs8 = await crypto.subtle.exportKey("pkcs8", pair.privateKey);
+    const publicSpki = await subtle.exportKey("spki", pair.publicKey);
+    const privatePkcs8 = await subtle.exportKey("pkcs8", pair.privateKey);
 
     const publicKeyPem = toPem("PUBLIC KEY", publicSpki);
     const privateKeyPem = toPem("PRIVATE KEY", privatePkcs8);
@@ -1857,8 +1869,13 @@ async function generateBrowserKeyBundle(password) {
 }
 
 async function encryptPrivateKeyPayload(privatePem, password) {
+    const subtle = window.crypto?.subtle;
+    if (!subtle) {
+        throw new Error("Web Crypto API недоступен. Для регистрации откройте приложение по HTTPS (или localhost) в современном браузере.");
+    }
+
     const textEncoder = new TextEncoder();
-    const keyMaterial = await crypto.subtle.importKey(
+    const keyMaterial = await subtle.importKey(
         "raw",
         textEncoder.encode(String(password || "")),
         "PBKDF2",
@@ -1868,7 +1885,7 @@ async function encryptPrivateKeyPayload(privatePem, password) {
 
     const salt = randomBytes(16);
     const iv = randomBytes(12);
-    const key = await crypto.subtle.deriveKey(
+    const key = await subtle.deriveKey(
         {
             name: "PBKDF2",
             salt,
@@ -1884,7 +1901,7 @@ async function encryptPrivateKeyPayload(privatePem, password) {
         ["encrypt"]
     );
 
-    const cipherBuffer = await crypto.subtle.encrypt(
+    const cipherBuffer = await subtle.encrypt(
         {
             name: "AES-GCM",
             iv

@@ -1,5 +1,5 @@
-const React = window.React;
-const createRoot = window.ReactDOM?.createRoot;
+let React = window.React;
+let createRoot = window.ReactDOM?.createRoot;
 const codemateApi = window.codemate;
 
 function renderFatal(message) {
@@ -10,14 +10,59 @@ function renderFatal(message) {
     root.innerHTML = `<pre style="color:#fecaca;padding:16px;white-space:pre-wrap;">${message}</pre>`;
 }
 
-if (!React || !createRoot) {
-    renderFatal("Failed to bootstrap UI: React runtime is not loaded.");
-    throw new Error("React runtime is not available in renderer context");
+function loadScript(src) {
+    return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = src;
+        script.async = false;
+        script.onload = () => resolve(src);
+        script.onerror = () => reject(new Error(`Failed to load script: ${src}`));
+        document.head.appendChild(script);
+    });
 }
 
-if (!codemateApi) {
-    renderFatal("Failed to bootstrap UI: preload API is not available (window.codemate is undefined).");
-    throw new Error("Preload API is not available in renderer context");
+async function ensureReactRuntime() {
+    if (window.React && window.ReactDOM?.createRoot) {
+        return;
+    }
+
+    const reactCandidates = [
+        "./vendor/react.development.js",
+        "../../node_modules/react/umd/react.development.js"
+    ];
+    const reactDomCandidates = [
+        "./vendor/react-dom.development.js",
+        "../../node_modules/react-dom/umd/react-dom.development.js"
+    ];
+
+    let loadedReact = false;
+    for (const src of reactCandidates) {
+        try {
+            await loadScript(src);
+            loadedReact = Boolean(window.React);
+            if (loadedReact) {
+                break;
+            }
+        } catch (_error) {
+            // try next candidate
+        }
+    }
+
+    let loadedReactDom = false;
+    for (const src of reactDomCandidates) {
+        try {
+            await loadScript(src);
+            loadedReactDom = Boolean(window.ReactDOM?.createRoot);
+            if (loadedReactDom) {
+                break;
+            }
+        } catch (_error) {
+            // try next candidate
+        }
+    }
+
+    React = window.React;
+    createRoot = window.ReactDOM?.createRoot;
 }
 
 function App() {
@@ -3372,4 +3417,24 @@ function App() {
     );
 }
 
-createRoot(document.getElementById("root")).render(React.createElement(App));
+async function bootstrap() {
+    await ensureReactRuntime();
+
+    if (!React || !createRoot) {
+        renderFatal("Failed to bootstrap UI: React runtime is not loaded.");
+        throw new Error("React runtime is not available in renderer context");
+    }
+
+    if (!codemateApi) {
+        renderFatal("Failed to bootstrap UI: preload API is not available (window.codemate is undefined).");
+        throw new Error("Preload API is not available in renderer context");
+    }
+
+    createRoot(document.getElementById("root")).render(React.createElement(App));
+}
+
+bootstrap().catch((error) => {
+    const message = error && error.message ? error.message : String(error);
+    renderFatal(message);
+    throw error;
+});

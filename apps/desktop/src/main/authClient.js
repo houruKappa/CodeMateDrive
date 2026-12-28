@@ -2,11 +2,13 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 const { app } = require("electron");
-const { generateRsaKeyPair, encryptPrivateKeyWithPassword } = require("../../../../packages/crypto/src");
+const { generateRsaKeyPair, encryptPrivateKeyWithPassword } = require("@codemate/crypto");
 
 class AuthClient {
-    constructor({ serverUrl }) {
+    constructor({ serverUrl, fallbackServerUrl = null, preserveProvidedServerUrl = false }) {
         this.serverUrl = normalizeServerUrl(serverUrl || "https://server.codematedrive.website");
+        this.fallbackServerUrl = fallbackServerUrl ? normalizeServerUrl(fallbackServerUrl) : null;
+        this.preserveProvidedServerUrl = Boolean(preserveProvidedServerUrl);
         this.session = null;
         this.onSessionChanged = null;
         this.sessionPath = path.join(app.getPath("userData"), "auth-session.json");
@@ -260,7 +262,7 @@ class AuthClient {
                 return;
             }
 
-            if (payload.serverUrl) {
+            if (payload.serverUrl && !this.preserveProvidedServerUrl) {
                 this.serverUrl = normalizeServerUrl(payload.serverUrl);
             }
 
@@ -334,20 +336,29 @@ class AuthClient {
             try {
                 return await send(this.serverUrl);
             } catch (primaryError) {
-                const alternateUrl = alternateLoopbackServerUrl(this.serverUrl);
-                if (!alternateUrl || primaryError?.status) {
+                if (primaryError?.status) {
                     throw primaryError;
                 }
 
-                try {
-                    const payload = await send(alternateUrl);
-                    this.serverUrl = alternateUrl;
-                    this.#persistSession();
-                    this.#emitSessionChanged();
-                    return payload;
-                } catch (_secondaryError) {
-                    throw primaryError;
+                const alternates = [
+                    alternateLoopbackServerUrl(this.serverUrl),
+                    alternateProtocolServerUrl(this.serverUrl),
+                    preferredRemoteFallback(this.serverUrl, this.fallbackServerUrl)
+                ].filter(Boolean);
+
+                for (const alternateUrl of alternates) {
+                    try {
+                        const payload = await send(alternateUrl);
+                        this.serverUrl = alternateUrl;
+                        this.#persistSession();
+                        this.#emitSessionChanged();
+                        return payload;
+                    } catch (_secondaryError) {
+                        // Try the next fallback candidate.
+                    }
                 }
+
+                throw primaryError;
             }
         };
 
@@ -420,6 +431,46 @@ function alternateLoopbackServerUrl(baseUrl) {
             return String(parsed).replace(/\/$/, "");
         }
         return null;
+    } catch (_error) {
+        return null;
+    }
+}
+
+function alternateProtocolServerUrl(baseUrl) {
+    try {
+        const parsed = new URL(baseUrl);
+        if (parsed.protocol === "https:") {
+            parsed.protocol = "http:";
+            return String(parsed).replace(/\/$/, "");
+        }
+        if (parsed.protocol === "http:") {
+            parsed.protocol = "https:";
+            return String(parsed).replace(/\/$/, "");
+        }
+        return null;
+    } catch (_error) {
+        return null;
+    }
+}
+
+function preferredRemoteFallback(currentUrl, fallbackUrl) {
+    if (!fallbackUrl) {
+        return null;
+    }
+
+    try {
+        const current = new URL(currentUrl);
+        const fallback = new URL(fallbackUrl);
+        const isLoopback = current.hostname === "localhost" || current.hostname === "127.0.0.1";
+        if (!isLoopback) {
+            return null;
+        }
+
+        if (current.origin === fallback.origin) {
+            return null;
+        }
+
+        return String(fallback).replace(/\/$/, "");
     } catch (_error) {
         return null;
     }
